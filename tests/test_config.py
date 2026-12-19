@@ -1,0 +1,65 @@
+"""Tests for typed settings: defaults, env overrides, validation and secret hiding."""
+
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from wealth_advisor.config import Settings, get_settings
+
+# _env_file=None makes each test ignore any real .env on the developer's machine,
+# so the result depends only on what the test itself sets up.
+
+
+def test_defaults_are_used_when_nothing_is_set() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.app_env == "dev"
+    assert settings.log_level == "INFO"
+
+
+def test_environment_variable_overrides_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEALTH_LOG_LEVEL", "DEBUG")
+
+    assert Settings(_env_file=None).log_level == "DEBUG"
+
+
+def test_env_file_is_read(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("WEALTH_APP_ENV=prod\n", encoding="utf-8")
+
+    assert Settings(_env_file=env_file).app_env == "prod"
+
+
+def test_environment_variable_beats_env_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("WEALTH_APP_ENV=prod\n", encoding="utf-8")
+    monkeypatch.setenv("WEALTH_APP_ENV", "test")
+
+    assert Settings(_env_file=env_file).app_env == "test"
+
+
+def test_invalid_value_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEALTH_APP_ENV", "staging")  # not one of dev / test / prod
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_database_url_is_hidden_when_printed(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_url = "postgresql+psycopg://user:s3cret@db.example.com/wealth"
+    monkeypatch.setenv("WEALTH_DATABASE_URL", real_url)
+
+    settings = Settings(_env_file=None)
+
+    assert "s3cret" not in repr(settings)
+    assert "s3cret" not in str(settings.database_url)
+    assert settings.database_url.get_secret_value() == real_url
+
+
+def test_get_settings_returns_the_same_object() -> None:
+    get_settings.cache_clear()
+
+    assert get_settings() is get_settings()
