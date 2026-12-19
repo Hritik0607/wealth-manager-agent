@@ -48,9 +48,13 @@ Sections marked *not built yet* are filled in by the task that builds that box.
 | `[tool.ruff]` in `pyproject.toml` | **ruff** is the linter and formatter. It finds likely bugs (unused imports, mutable default arguments) and formats every file the same way, so code reviews are about logic, not spacing. |
 | `[tool.mypy]` in `pyproject.toml` | **mypy** checks type hints without running the code. `domain/` and `engine/`, where all the money maths lives, get the strictest settings: every function there must be fully typed. |
 | `.pre-commit-config.yaml` | Runs file hygiene checks, ruff and mypy automatically on every `git commit`. If a check fails or fixes a file, the commit is stopped, so bad code never enters history. |
+| `src/wealth_advisor/config.py` | One typed `Settings` object holds all configuration. Values come from `WEALTH_*` environment variables, then `.env`, then defaults, and invalid values are rejected at startup instead of failing later. `database_url` is a `SecretStr`, so printing or logging the settings shows `**********`, never the password. |
+| `.env.example` | Documents every setting with a safe example value. You copy it to `.env` (git-ignored) and put real values there. |
 | `.github/workflows/ci.yml` | **CI** runs the same checks (ruff, mypy, pytest) on a clean GitHub machine after every push. Pre-commit can be skipped on a laptop; CI cannot, so it is the final gate before a merge. The badge at the top of the README shows the result for `main`. |
 
 The code lives under `src/`, not at the repo root. That way tests can only import the package as installed, so a packaging mistake fails a test locally instead of breaking a deployment later.
+
+Nothing in the code reads `os.environ` directly. `get_settings()` builds the settings once at the program's entry point, and everything below receives the `Settings` object as an argument (dependency injection). Tests build their own `Settings(...)` with exactly the values they need, without touching the real environment.
 
 The pre-commit hooks run ruff and mypy through `uv run`, so they use exactly the versions pinned in `uv.lock`, the same versions CI uses. There is no "passes locally, fails in CI" because of a version mismatch.
 
@@ -58,6 +62,7 @@ The pre-commit hooks run ruff and mypy through `uv run`, so they use exactly the
 
 - `tests/test_smoke.py` imports the package and checks that it has a version. If this test fails, nothing else can work.
 - Commit a file like `def add( a,b ): return a+b` with an unused import: the hooks remove the import, reformat the code, and stop the commit until the fixed file is staged again.
+- `tests/test_config.py` checks that an environment variable overrides `.env`, `.env` overrides the default, an invalid value like `WEALTH_APP_ENV=staging` is rejected, and the database password never appears when the settings are printed.
 - Push a branch: the **Actions** tab on GitHub shows the CI run, and a green check appears next to the commit.
 
 ---

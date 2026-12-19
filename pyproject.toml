@@ -3,7 +3,9 @@ name = "wealth-advisor"
 version = "0.1.0"
 description = "Agentic research assistant for Indian investors: every number cited, every recommendation explained."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.6",
+]
 
 [dependency-groups]
 dev = [
@@ -47,6 +49,7 @@ select = [
 python_version = "3.12"
 files = ["src", "tests"]
 mypy_path = "src"
+plugins = ["pydantic.mypy"]   # teaches mypy how Pydantic models and settings are built
 check_untyped_defs = true
 disallow_incomplete_defs = true
 warn_redundant_casts = true
