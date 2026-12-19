@@ -48,6 +48,7 @@ Sections marked *not built yet* are filled in by the task that builds that box.
 | `[tool.ruff]` in `pyproject.toml` | **ruff** is the linter and formatter. It finds likely bugs (unused imports, mutable default arguments) and formats every file the same way, so code reviews are about logic, not spacing. |
 | `[tool.mypy]` in `pyproject.toml` | **mypy** checks type hints without running the code. `domain/` and `engine/`, where all the money maths lives, get the strictest settings: every function there must be fully typed. |
 | `.pre-commit-config.yaml` | Runs file hygiene checks, ruff and mypy automatically on every `git commit`. If a check fails or fixes a file, the commit is stopped, so bad code never enters history. |
+| `.github/workflows/ci.yml` | **CI** runs the same checks (ruff, mypy, pytest) on a clean GitHub machine after every push. Pre-commit can be skipped on a laptop; CI cannot, so it is the final gate before a merge. The badge at the top of the README shows the result for `main`. |
 
 The code lives under `src/`, not at the repo root. That way tests can only import the package as installed, so a packaging mistake fails a test locally instead of breaking a deployment later.
 
@@ -57,6 +58,7 @@ The pre-commit hooks run ruff and mypy through `uv run`, so they use exactly the
 
 - `tests/test_smoke.py` imports the package and checks that it has a version. If this test fails, nothing else can work.
 - Commit a file like `def add( a,b ): return a+b` with an unused import: the hooks remove the import, reformat the code, and stop the commit until the fixed file is staged again.
+- Push a branch: the **Actions** tab on GitHub shows the CI run, and a green check appears next to the commit.
 
 ---
 
