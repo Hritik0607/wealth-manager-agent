@@ -24,7 +24,7 @@ packages = ["src/wealth_advisor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --import-mode=importlib"   # lets tests/ mirror src/ without __init__.py files
 
 # ---------- ruff: linter + formatter ----------
 [tool.ruff]
