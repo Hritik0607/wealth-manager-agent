@@ -25,6 +25,21 @@ class Weight:
 
 
 @dataclass(frozen=True)
+class AllocationBand:
+    """The allowed range for the equity share of a portfolio. The rest goes to debt/hybrid.
+
+    Example: equity between 15% and 30% means debt/hybrid between 70% and 85%.
+    """
+
+    equity_min: Weight
+    equity_max: Weight
+
+    def __post_init__(self) -> None:
+        if self.equity_min.value > self.equity_max.value:
+            raise ValueError("equity_min must not be bigger than equity_max")
+
+
+@dataclass(frozen=True)
 class Citation:
     """Where a number came from, so anyone can check it.
 
