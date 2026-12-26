@@ -15,6 +15,18 @@ class RiskCategory(StrEnum):
     AGGRESSIVE = "aggressive"  # score above 7
 
 
+class RiskPreference(StrEnum):
+    """How much risk the investor SAYS they are comfortable with, in their own words.
+
+    This is only one input. The final RiskCategory also looks at their horizon,
+    savings, existing investments and emergency fund.
+    """
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 class AssetClass(StrEnum):
     """What kind of thing the money is ultimately invested in.
 

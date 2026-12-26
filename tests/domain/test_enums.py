@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from wealth_advisor.domain.enums import Action, AssetClass, RiskCategory
+from wealth_advisor.domain.enums import Action, AssetClass, RiskCategory, RiskPreference
 
 
 def test_priyas_category_can_be_read_from_text() -> None:
@@ -34,5 +34,6 @@ def test_wrong_capitalisation_is_rejected() -> None:
 
 def test_exact_members() -> None:
     assert [c.value for c in RiskCategory] == ["conservative", "moderate", "aggressive"]
+    assert [p.value for p in RiskPreference] == ["low", "medium", "high"]
     assert [a.value for a in AssetClass] == ["equity", "debt", "commodity", "alternative"]
     assert [a.value for a in Action] == ["buy", "increase", "hold", "decrease", "exit"]
