@@ -13,7 +13,6 @@ An agentic research assistant for Indian investors. You describe a goal in plain
 ![Target architecture](docs/architecture/target.png)
 
 - [v0.1 request flow](docs/architecture/v0.1.png): what the first release builds, coloured by whether the LLM or Python does each step.
-- [Walkthrough](docs/walkthrough.md): every part of the system explained through one running example.
 
 ## Run locally
 

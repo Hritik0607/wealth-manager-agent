@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Agentic research assistant for Indian investors: every number cited, every recommendation explained."
 requires-python = ">=3.12"
 dependencies = [
+    "pydantic>=2.9",
     "pydantic-settings>=2.6",
 ]
 
@@ -24,7 +25,7 @@ packages = ["src/wealth_advisor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --import-mode=importlib"   # lets tests/ mirror src/ without __init__.py files
 
 # ---------- ruff: linter + formatter ----------
 [tool.ruff]
