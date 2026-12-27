@@ -10,6 +10,7 @@ from wealth_advisor.engine.fund_metrics import (
     cagr,
     max_drawdown,
     period_returns,
+    sharpe_ratio,
 )
 
 
@@ -37,6 +38,14 @@ def test_sample_fund_volatility(sample_nav: list[NavPoint]) -> None:
 def test_sample_fund_max_drawdown(sample_nav: list[NavPoint]) -> None:
     # Highest ₹110 (31 May), lowest after that ₹99 (31 Jul): (110 - 99) / 110 = 10%
     assert max_drawdown(sample_nav) == pytest.approx(0.10)
+
+
+def test_sample_fund_sharpe_ratio(sample_nav: list[NavPoint]) -> None:
+    # Average monthly return 1.018% x 12 = 12.22% a year. Safe rate (made up for the test): 6%.
+    # (12.22% - 6%) / 13.47% volatility = 0.4618
+    sharpe = sharpe_ratio(sample_nav, risk_free_rate=0.06, periods_per_year=12)
+
+    assert sharpe == pytest.approx(0.4618, abs=0.0001)
 
 
 def test_sample_fund_first_returns(sample_nav: list[NavPoint]) -> None:
@@ -76,6 +85,18 @@ def test_a_fund_that_never_moves_has_zero_volatility() -> None:
     assert annualised_volatility(series) == 0.0
 
 
+def test_sharpe_is_negative_when_the_safe_rate_beats_the_fund(sample_nav: list[NavPoint]) -> None:
+    # If a treasury bill paid 20%, this fund (12.22% a year) would be worse than doing nothing.
+    assert sharpe_ratio(sample_nav, risk_free_rate=0.20, periods_per_year=12) < 0
+
+
+def test_a_higher_safe_rate_gives_a_lower_sharpe(sample_nav: list[NavPoint]) -> None:
+    low = sharpe_ratio(sample_nav, risk_free_rate=0.04, periods_per_year=12)
+    high = sharpe_ratio(sample_nav, risk_free_rate=0.07, periods_per_year=12)
+
+    assert high < low
+
+
 # ---------- Bad input is refused ----------
 
 
@@ -99,3 +120,11 @@ def test_navs_out_of_date_order_are_rejected() -> None:
 def test_volatility_needs_at_least_3_navs() -> None:
     with pytest.raises(ValueError):
         annualised_volatility([nav("2024-01-01", 100), nav("2024-01-02", 101)])
+
+
+def test_sharpe_of_a_fund_that_never_moves_is_refused() -> None:
+    # Volatility 0 would mean dividing by 0. Real funds always move a little.
+    series = [nav("2024-01-01", 100), nav("2024-01-02", 100), nav("2024-01-03", 100)]
+
+    with pytest.raises(ValueError):
+        sharpe_ratio(series, risk_free_rate=0.06)

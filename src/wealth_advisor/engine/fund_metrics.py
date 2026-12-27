@@ -1,11 +1,12 @@
 """Fund metrics: how a fund has performed, worked out from its NAV history.
 
-Three numbers, each answering one simple question:
+Four numbers, each answering one simple question:
 - CAGR: "On average, how much did it grow per year?"
 - Annualised volatility: "How much does it jump up and down?"
 - Maximum drawdown: "What was the worst fall from a high point?"
+- Sharpe ratio: "How much extra return did it give for each unit of bumpiness?"
 
-All three are plain maths on a list of NavPoints, so the same data always
+All four are plain maths on a list of NavPoints, so the same data always
 gives the same answer. An LLM never calculates these.
 """
 
@@ -78,3 +79,28 @@ def max_drawdown(series: Sequence[NavPoint]) -> float:
         fall = 1 - point.nav / highest_so_far
         worst_fall = max(worst_fall, fall)
     return worst_fall
+
+
+def sharpe_ratio(
+    series: Sequence[NavPoint],
+    risk_free_rate: float,
+    periods_per_year: int = TRADING_DAYS_PER_YEAR,
+) -> float:
+    """Return above the risk-free rate, divided by volatility. Higher is better.
+
+    The risk-free rate is what you would earn with almost no risk, e.g. a
+    government treasury bill. A fund only gets credit for what it earns ABOVE that.
+
+    Example: a fund returns 12% a year with 15% volatility, and the safe rate
+    is 6%. Sharpe = (12% - 6%) / 15% = 0.4.
+
+    Formula (as on Indian fund factsheets): (annual return - risk-free rate) / volatility,
+    where annual return = average period return x periods per year.
+    """
+    returns = period_returns(series)
+    volatility = annualised_volatility(series, periods_per_year)  # also checks >= 3 NAVs
+    if volatility == 0:
+        # Real funds always move a little, so 0 means the NAV data is wrong.
+        raise ValueError("Volatility is 0, so the Sharpe ratio can't be worked out")
+    annual_return = statistics.mean(returns) * periods_per_year
+    return (annual_return - risk_free_rate) / volatility
