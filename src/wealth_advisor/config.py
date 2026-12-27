@@ -35,8 +35,10 @@ class Settings(BaseSettings):
 
     # SecretStr hides the value in print(), logs and error messages: it shows '**********'.
     # Read the real value only where it is needed, with .get_secret_value().
-    # The default points at the local Docker Postgres added in US-5 (not a real secret).
-    database_url: SecretStr = SecretStr("postgresql+psycopg://wealth:wealth@localhost:5432/wealth")
+    # No default on purpose: the address contains a password, so it must come from
+    # .env (your laptop) or a deployment secret (online). If it is missing, the app
+    # stops with a clear error instead of quietly using a built-in password.
+    database_url: SecretStr
 
 
 @lru_cache

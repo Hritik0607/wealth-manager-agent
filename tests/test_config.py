@@ -11,6 +11,15 @@ from wealth_advisor.config import Settings, get_settings
 # so the result depends only on what the test itself sets up.
 
 
+@pytest.fixture(autouse=True)
+def test_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test here gets a made-up database address, because it has no default.
+
+    autouse=True: pytest runs this before each test in the file automatically.
+    """
+    monkeypatch.setenv("WEALTH_DATABASE_URL", "postgresql+psycopg://test:test@localhost/test")
+
+
 def test_defaults_are_used_when_nothing_is_set() -> None:
     settings = Settings(_env_file=None)
 
@@ -45,6 +54,14 @@ def test_invalid_value_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WEALTH_APP_ENV", "staging")  # not one of dev / test / prod
 
     with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_missing_database_url_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    # No built-in password to fall back on: forgetting to set it must stop the app.
+    monkeypatch.delenv("WEALTH_DATABASE_URL")
+
+    with pytest.raises(ValidationError, match="database_url"):
         Settings(_env_file=None)
 
 
