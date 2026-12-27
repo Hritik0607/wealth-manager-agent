@@ -4,11 +4,18 @@ A fixture is a function that builds test data. A test asks for it by name in its
 arguments (e.g. `def test_x(priya)`), and pytest builds a fresh copy for that test.
 """
 
+import csv
+from datetime import date
+from pathlib import Path
+
 import pytest
 
 from wealth_advisor.domain.enums import AssetClass, RiskPreference
 from wealth_advisor.domain.portfolio import Holding, Instrument, Portfolio
 from wealth_advisor.domain.profile import Goal, UserFinancialProfile
+from wealth_advisor.domain.value_objects import NavPoint
+
+FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
 @pytest.fixture
@@ -57,3 +64,17 @@ def priya_example_portfolio(index_fund: Instrument, debt_fund: Instrument) -> Po
             Holding(instrument=debt_fund, value_inr=40_000),
         ]
     )
+
+
+@pytest.fixture
+def sample_nav() -> list[NavPoint]:
+    """13 month-end NAVs of a made-up fund, read from tests/fixtures/sample_fund_nav.csv.
+
+    It rises from ₹100 to a high of ₹110, falls to ₹99 (a 10% drop), then
+    recovers to ₹112. Open the CSV in Excel to check the metrics by hand.
+    """
+    with (FIXTURES_DIR / "sample_fund_nav.csv").open(encoding="utf-8") as file:
+        return [
+            NavPoint(nav_date=date.fromisoformat(row["date"]), nav=float(row["nav"]))
+            for row in csv.DictReader(file)
+        ]

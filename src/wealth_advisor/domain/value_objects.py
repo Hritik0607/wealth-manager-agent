@@ -25,6 +25,18 @@ class Weight:
 
 
 @dataclass(frozen=True)
+class NavPoint:
+    """A fund's NAV (price of one unit) on one date. Example: ₹112.00 on 31 Jan 2025."""
+
+    nav_date: date
+    nav: float
+
+    def __post_init__(self) -> None:
+        if not self.nav > 0:
+            raise ValueError(f"NAV must be more than 0, got {self.nav}")
+
+
+@dataclass(frozen=True)
 class AllocationBand:
     """The allowed range for the equity share of a portfolio. The rest goes to debt/hybrid.
 
