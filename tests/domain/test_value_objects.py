@@ -1,11 +1,12 @@
-"""Tests for the value objects Weight and Citation."""
+"""Tests for the value objects Weight, AllocationBand and Citation."""
 
 from dataclasses import FrozenInstanceError
 from datetime import date
 
 import pytest
 
-from wealth_advisor.domain.value_objects import Citation, Weight
+from wealth_advisor.domain.enums import AssetClass
+from wealth_advisor.domain.value_objects import AllocationBand, Citation, Weight
 
 # ---------- Weight ----------
 
@@ -75,3 +76,25 @@ def test_citation_cannot_be_changed_after_creation() -> None:
 
     with pytest.raises(FrozenInstanceError):
         citation.source = "made-up-website.com"  # type: ignore[misc]  # on purpose
+
+
+# ---------- AllocationBand: target range per asset class ----------
+
+# Priya's band (Conservative): 15% to 30% equity.
+PRIYA_BAND = AllocationBand(Weight(0.15), Weight(0.30))
+
+
+def test_equity_range_is_the_band_itself() -> None:
+    assert PRIYA_BAND.target_range(AssetClass.EQUITY) == (Weight(0.15), Weight(0.30))
+
+
+def test_debt_range_is_the_rest_of_the_money() -> None:
+    debt_min, debt_max = PRIYA_BAND.target_range(AssetClass.DEBT)
+
+    assert debt_min.value == pytest.approx(0.70)  # 100% - 30% max equity
+    assert debt_max.value == pytest.approx(0.85)  # 100% - 15% min equity
+
+
+@pytest.mark.parametrize("asset_class", [AssetClass.COMMODITY, AssetClass.ALTERNATIVE])
+def test_classes_not_in_the_v01_plan_have_a_zero_range(asset_class: AssetClass) -> None:
+    assert PRIYA_BAND.target_range(asset_class) == (Weight(0.0), Weight(0.0))

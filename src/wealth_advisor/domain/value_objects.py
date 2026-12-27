@@ -7,6 +7,8 @@ just like two ₹100 notes are worth exactly the same.
 from dataclasses import dataclass
 from datetime import date
 
+from wealth_advisor.domain.enums import AssetClass
+
 
 @dataclass(frozen=True)
 class Weight:
@@ -25,6 +27,18 @@ class Weight:
 
 
 @dataclass(frozen=True)
+class NavPoint:
+    """A fund's NAV (price of one unit) on one date. Example: ₹112.00 on 31 Jan 2025."""
+
+    nav_date: date
+    nav: float
+
+    def __post_init__(self) -> None:
+        if not self.nav > 0:
+            raise ValueError(f"NAV must be more than 0, got {self.nav}")
+
+
+@dataclass(frozen=True)
 class AllocationBand:
     """The allowed range for the equity share of a portfolio. The rest goes to debt/hybrid.
 
@@ -37,6 +51,20 @@ class AllocationBand:
     def __post_init__(self) -> None:
         if self.equity_min.value > self.equity_max.value:
             raise ValueError("equity_min must not be bigger than equity_max")
+
+    def target_range(self, asset_class: AssetClass) -> tuple[Weight, Weight]:
+        """The allowed (min, max) share for one asset class.
+
+        - Equity: the band itself. Example: 15% to 30%.
+        - Debt: the rest of the money. Example: 100 - 30 = 70% to 100 - 15 = 85%.
+        - Commodity and alternative: 0% to 0%, because the v0.1 plan does not
+          include them yet. They get their own ranges in v0.2.
+        """
+        if asset_class is AssetClass.EQUITY:
+            return self.equity_min, self.equity_max
+        if asset_class is AssetClass.DEBT:
+            return Weight(1 - self.equity_max.value), Weight(1 - self.equity_min.value)
+        return Weight(0.0), Weight(0.0)
 
 
 @dataclass(frozen=True)
