@@ -76,6 +76,42 @@ def test_database_url_is_hidden_when_printed(monkeypatch: pytest.MonkeyPatch) ->
     assert settings.database_url.get_secret_value() == real_url
 
 
+def test_a_model_name_without_its_provider_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WEALTH_LLM_CHEAP_MODEL", "gpt-6-luna")  # missing "openai:"
+
+    with pytest.raises(ValidationError, match="llm_cheap_model"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("variable", "field"),
+    [("OPENAI_API_KEY", "openai_api_key"), ("ANTHROPIC_API_KEY", "anthropic_api_key")],
+)
+def test_an_llm_key_is_read_from_env_file_and_hidden(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, field: str
+) -> None:
+    monkeypatch.delenv(variable, raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"{variable}=sk-test-secret\n", encoding="utf-8")
+
+    settings = Settings(_env_file=env_file)
+
+    key = getattr(settings, field)
+    assert key is not None
+    assert key.get_secret_value() == "sk-test-secret"
+    assert "sk-test-secret" not in repr(settings)
+
+
+def test_llm_keys_are_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.openai_api_key is None
+    assert settings.anthropic_api_key is None
+
+
 def test_get_settings_returns_the_same_object() -> None:
     get_settings.cache_clear()
 
