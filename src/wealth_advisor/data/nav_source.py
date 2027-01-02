@@ -60,10 +60,12 @@ class MfapiNavSource(NavSource):
     name = "mfapi.in"
     base_url = "https://api.mfapi.in"
 
-    def __init__(self, client: httpx.Client | None = None) -> None:
+    def __init__(self, client: httpx.Client | None = None, timeout_seconds: float = 30) -> None:
         # Tests pass in a client that replays a saved response, so no internet is needed.
+        # timeout_seconds: how long to wait for an answer before giving up. mfapi.in can be
+        # slow for funds with long histories, so the refresh job waits longer.
         self._client = client or httpx.Client(
-            timeout=30, headers={"User-Agent": "wealth-advisor/0.1"}
+            timeout=timeout_seconds, headers={"User-Agent": "wealth-advisor/0.1"}
         )
 
     def fetch_history(self, scheme_code: str) -> list[NavRecord]:
