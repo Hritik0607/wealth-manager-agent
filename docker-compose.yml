@@ -1,0 +1,29 @@
+# Local development database.
+# First time only: copy .env.example to .env and choose a password in it.
+# Start it with:  docker compose up -d
+# Stop it with:  docker compose down      (your data is kept)
+# Wipe all data:  docker compose down -v
+#
+# No password is written here. Docker reads WEALTH_DB_PASSWORD from your .env file
+# (git-ignored). The hosted database (Neon, T9.1) uses its own secret, never committed.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: wealth
+      # Taken from .env. If it is missing, Docker stops with this message.
+      POSTGRES_PASSWORD: ${WEALTH_DB_PASSWORD:?Set WEALTH_DB_PASSWORD in your .env file (copy .env.example)}
+      POSTGRES_DB: wealth
+    ports:
+      - "5432:5432" # your laptop's port 5432 -> the database inside the container
+    volumes:
+      - pgdata:/var/lib/postgresql/data # keeps the data when the container stops
+    healthcheck: # lets Docker report when the database is ready to accept connections
+      test: ["CMD-SHELL", "pg_isready -U wealth -d wealth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Agentic research assistant for Indian investors: every number cited, every recommendation explained."
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.13",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
 ]
 
 [dependency-groups]

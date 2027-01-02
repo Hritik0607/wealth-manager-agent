@@ -1,0 +1,13 @@
+Database migrations (Alembic). Each file in versions/ is one step that creates or
+changes tables. Run these from the project root, with the database running
+(docker compose up -d):
+
+  uv run alembic upgrade head      # apply every step not applied yet
+  uv run alembic current           # which step the database is on
+  uv run alembic downgrade -1      # undo the last step
+
+After changing wealth_advisor/data/models.py, create a new step with:
+
+  uv run alembic revision --autogenerate -m "what changed"
+
+Always read the generated file before committing it.
