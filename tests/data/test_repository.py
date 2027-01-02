@@ -115,6 +115,43 @@ def test_a_scheme_becomes_the_domains_instrument() -> None:
     )
 
 
+def test_a_schemes_ter_is_saved_with_its_source_and_date(repo: FundRepository) -> None:
+    with_ter = Scheme(
+        "120716",
+        "UTI Nifty 50 Index Fund",
+        AssetClass.EQUITY,
+        "mfapi.in",
+        date(2027, 1, 2),
+        ter=0.0022,
+        ter_source="AMFI TER disclosure",
+        ter_as_of=date(2026, 12, 31),
+    )
+
+    repo.save_scheme(with_ter)
+
+    assert repo.list_schemes() == [with_ter]  # TER, source and date all come back
+
+
+@pytest.mark.parametrize("bad_ter", [0.0, -0.001, 0.15])  # 0%, below 0, and 15% (impossible)
+def test_an_impossible_ter_is_refused(bad_ter: float) -> None:
+    with pytest.raises(ValueError, match="TER must be"):
+        Scheme(
+            "1",
+            "X",
+            AssetClass.DEBT,
+            "mfapi.in",
+            date(2027, 1, 2),
+            ter=bad_ter,
+            ter_source="AMFI",
+            ter_as_of=date(2026, 12, 31),
+        )
+
+
+def test_a_ter_without_its_source_is_refused() -> None:
+    with pytest.raises(ValueError, match="source and date"):
+        Scheme("1", "X", AssetClass.DEBT, "mfapi.in", date(2027, 1, 2), ter=0.0022)
+
+
 # ---------- NAVs ----------
 
 

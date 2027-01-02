@@ -25,6 +25,10 @@ class UnknownSchemeError(LookupError):
     """Data was given for a fund the repository doesn't know. Save the scheme first."""
 
 
+# No real fund charges more than this per year, so a higher TER means the data is wrong.
+MAX_TER = 0.025  # 2.5%
+
+
 @dataclass(frozen=True)
 class Scheme:
     """One fund, plus where its details came from (for citations)."""
@@ -34,6 +38,19 @@ class Scheme:
     asset_class: AssetClass
     source: str  # e.g. "AMFI"
     as_of: date  # when the details were checked
+    # The yearly fee (Total Expense Ratio) as a fraction: 0.0022 means 0.22%. Optional,
+    # but a TER is never stored without saying where it came from and its date.
+    ter: float | None = None
+    ter_source: str | None = None
+    ter_as_of: date | None = None
+
+    def __post_init__(self) -> None:
+        if self.ter is None:
+            return
+        if not 0 < self.ter <= MAX_TER:
+            raise ValueError(f"TER must be above 0 and at most 2.5%, got {self.ter:.2%}")
+        if not self.ter_source or self.ter_as_of is None:
+            raise ValueError("A TER needs its source and date, so it can be cited")
 
     def to_instrument(self) -> Instrument:
         """The domain's shape of a fund, as used by Portfolio and the Allocator."""

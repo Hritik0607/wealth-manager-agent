@@ -42,6 +42,9 @@ class SqlFundRepository(FundRepository):
                     asset_class=scheme.asset_class,
                     source=scheme.source,
                     as_of=scheme.as_of,
+                    ter=scheme.ter,
+                    ter_source=scheme.ter_source,
+                    ter_as_of=scheme.ter_as_of,
                 )
             )
 
@@ -139,6 +142,9 @@ def _to_scheme(row: SchemeRow) -> Scheme:
         asset_class=row.asset_class,
         source=row.source,
         as_of=row.as_of,
+        ter=row.ter,
+        ter_source=row.ter_source,
+        ter_as_of=row.ter_as_of,
     )
 
 

@@ -46,6 +46,11 @@ class SchemeRow(Base):
     )
     source: Mapped[str] = mapped_column(String(100))  # e.g. "AMFI"
     as_of: Mapped[date] = mapped_column(Date)  # the date the scheme details were checked
+    # The yearly fee (Total Expense Ratio) as a fraction: 0.0022 means 0.22%.
+    # "| None" means it may be empty: a fund can be saved before its TER is known.
+    ter: Mapped[float | None]
+    ter_source: Mapped[str | None] = mapped_column(String(100))  # e.g. "AMFI TER disclosure"
+    ter_as_of: Mapped[date | None] = mapped_column(Date)  # the date of that TER
 
 
 class NavHistoryRow(Base):
